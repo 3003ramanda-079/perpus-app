@@ -40,6 +40,7 @@ const showingNavigationDropdown = ref(false);
                                 >
                                     Dashboard
                                 </NavLink>
+                                <NavLink :href="route('items.index')" :active="route().current('items.*')">Data Barang</NavLink>
                             </div>
                         </div>
 
@@ -147,6 +148,7 @@ const showingNavigationDropdown = ref(false);
                         >
                             Dashboard
                         </ResponsiveNavLink>
+                        <ResponsiveNavLink :href="route('items.index')" :active="route().current('items.*')">Data Barang</ResponsiveNavLink>
                     </div>
 
                     <!-- Responsive Settings Options -->

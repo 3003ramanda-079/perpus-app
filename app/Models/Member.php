@@ -8,7 +8,8 @@ protected $fillable = [
  'nama',
  'nis_nim',
  'no_hp',
- ];
+ 'foto', // baris baru: mengizinkan kolom foto diisi
+];
  use HasFactory;
  public function loans()
  {
