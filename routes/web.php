@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\ItemController;
+use App\Http\Controllers\LoanController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
@@ -28,6 +29,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('items', ItemController::class)->except(['show']);
     Route::resource('books', BookController::class);
     Route::resource('members', MemberController::class);
+    Route::resource('loans', LoanController::class)->only(['index', 'create', 'store']);
 });
 
 require __DIR__.'/auth.php';

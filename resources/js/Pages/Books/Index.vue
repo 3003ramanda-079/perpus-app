@@ -60,7 +60,6 @@ watch(keyword, (nilai) => {
         return;
     }
 
-    // Ubah angka 300 menjadi 800 jika menerapkan Latihan Mandiri jeda 800 ms
     timer = setTimeout(ambilHasil, 300);
 });
 
@@ -86,135 +85,76 @@ onBeforeUnmount(() => {
 
 <template>
     <AuthenticatedLayout>
+        <div class="p-4">
+            <h1 class="text-xl font-bold">Data Buku</h1>
 
-        <div>
-            <h1>Data Buku</h1>
-
-            <!-- Flash Message -->
-            <div v-if="$page.props.flash?.success" style="color: green; margin-bottom: 10px;">
+            <!-- Flash message -->
+            <div v-if="$page.props.flash?.success" class="my-2 text-green-700">
                 {{ $page.props.flash.success }}
             </div>
 
-            <br>
+            <div class="my-3 flex items-center gap-3">
+                <Link href="/books/create">+ Tambah Buku</Link>
 
-            <!-- Tombol Tambah -->
-            <Link href="/books/create">
-                + Tambah Buku
-            </Link>
+                <input
+                    v-model="keyword"
+                    type="text"
+                    placeholder="Ketik kode buku, judul, pengarang, atau penerbit..."
+                >
 
-            <br><br>
+                <button
+                    v-if="keyword.trim() !== ''"
+                    type="button"
+                    @click="resetPencarian"
+                    class="border px-2 py-1"
+                >
+                    Reset
+                </button>
 
-            <!-- Live Search -->
-            <input
-                v-model="keyword"
-                type="text"
-                placeholder="Ketik judul, pengarang, atau penerbit..."
-            >
+                <span v-if="sedangMencari" class="text-gray-500">Mencari...</span>
+            </div>
 
-            <button
-                v-if="keyword.trim() !== ''"
-                type="button"
-                @click="resetPencarian"
-                style="margin-left: 6px;"
-            >
-                Reset
-            </button>
+            <div v-if="pesanError" class="my-2 text-red-600">{{ pesanError }}</div>
 
-            <span v-if="sedangMencari" style="margin-left: 8px; color: gray;">
-                Mencari...
-            </span>
-
-            <p v-if="pesanError" style="color: red; margin-top: 6px;">
-                {{ pesanError }}
-            </p>
-
-            <br><br>
-
-            <!-- Tabel Buku -->
-            <table border="1" cellpadding="10" cellspacing="0">
-
+            <table class="border-collapse">
                 <thead>
                     <tr>
-                        <th>Kode</th>
-                        <th>Judul</th>
-                        <th>Pengarang</th>
-                        <th>Penerbit</th>
-                        <th>Tahun</th>
-                        <th>Stok</th>
-                        <th>Aksi</th>
+                        <th class="border px-3 py-2">Kode</th>
+                        <th class="border px-3 py-2">Judul</th>
+                        <th class="border px-3 py-2">Pengarang</th>
+                        <th class="border px-3 py-2">Penerbit</th>
+                        <th class="border px-3 py-2">Tahun</th>
+                        <th class="border px-3 py-2">Stok</th>
+                        <th class="border px-3 py-2">Aksi</th>
                     </tr>
                 </thead>
-
                 <tbody>
-
+                    <tr v-for="book in daftarBuku" :key="book.id">
+                        <td class="border px-3 py-2">{{ book.kode_buku }}</td>
+                        <td class="border px-3 py-2">{{ book.judul }}</td>
+                        <td class="border px-3 py-2">{{ book.pengarang }}</td>
+                        <td class="border px-3 py-2">{{ book.penerbit ?? '-' }}</td>
+                        <td class="border px-3 py-2">{{ book.tahun ?? '-' }}</td>
+                        <td class="border px-3 py-2">{{ book.stok }}</td>
+                        <td class="border px-3 py-2">
+                            <Link :href="`/books/${book.id}/edit`" class="mr-3">Edit</Link>
+                            <button @click="hapus(book.id)">Hapus</button>
+                        </td>
+                    </tr>
                     <tr v-if="daftarBuku.length === 0">
-                        <td colspan="7">
+                        <td colspan="7" class="border px-3 py-2">
                             {{ keyword.trim() !== '' ? 'Tidak ada buku yang ditemukan.' : 'Belum ada data buku.' }}
                         </td>
                     </tr>
-
-                    <tr
-                        v-for="book in daftarBuku"
-                        :key="book.id"
-                    >
-                        <td>{{ book.kode_buku }}</td>
-                        <td>{{ book.judul }}</td>
-                        <td>{{ book.pengarang }}</td>
-                        <td>{{ book.penerbit ?? '-' }}</td>
-                        <td>{{ book.tahun ?? '-' }}</td>
-                        <td>{{ book.stok }}</td>
-
-                        <td>
-                            <Link :href="`/books/${book.id}/edit`">
-                                Edit
-                            </Link>
-
-                            &nbsp;
-
-                            <button @click="hapus(book.id)">
-                                Hapus
-                            </button>
-                        </td>
-                    </tr>
-
                 </tbody>
-
             </table>
 
-            <br>
-
-            <!-- Informasi jumlah data & Paginasi saat mode daftar normal -->
-            <template v-if="hasilCari === null">
-                <div>
-                    Menampilkan
-                    {{ books.from ?? 0 }}
-                    sampai
-                    {{ books.to ?? 0 }}
-                    dari
-                    {{ books.total }}
-                    buku.
-                </div>
-
-                <br>
-
-                <div>
-                    <template v-for="link in books.links" :key="link.label">
-                        <Link
-                            v-if="link.url"
-                            :href="link.url"
-                            v-html="link.label"
-                            :style="{ fontWeight: link.active ? 'bold' : 'normal', marginRight: '8px' }"
-                        />
-                        <span
-                            v-else
-                            v-html="link.label"
-                            style="margin-right: 8px; color: gray;"
-                        />
-                    </template>
-                </div>
-            </template>
-
+            <div v-if="hasilCari === null" class="mt-3 flex gap-3">
+                <template v-for="link in books.links" :key="link.label">
+                    <Link v-if="link.url" :href="link.url" v-html="link.label" />
+                    <span v-else v-html="link.label" class="text-gray-400" />
+                </template>
+            </div>
         </div>
-
     </AuthenticatedLayout>
 </template>

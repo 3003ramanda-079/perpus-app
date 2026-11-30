@@ -10,8 +10,10 @@ class BookController extends Controller
     public function index(Request $request)
     {
         $books = Book::when($request->search, function ($query, $search) {
-            $query->where('judul', 'like', "%{$search}%")
-                  ->orWhere('pengarang', 'like', "%{$search}%");
+            $query->where('kode_buku', 'like', "%{$search}%")
+                  ->orWhere('judul', 'like', "%{$search}%")
+                  ->orWhere('pengarang', 'like', "%{$search}%")
+                  ->orWhere('penerbit', 'like', "%{$search}%");
         })->latest()->paginate(10)->withQueryString();
 
         return inertia('Books/Index', [
@@ -28,13 +30,14 @@ class BookController extends Controller
         $katakunci = $request->query('q', '');
 
         $books = Book::where(function ($query) use ($katakunci) {
-            $query->where('judul', 'like', "%{$katakunci}%")
+            $query->where('kode_buku', 'like', "%{$katakunci}%")
+                  ->orWhere('judul', 'like', "%{$katakunci}%")
                   ->orWhere('pengarang', 'like', "%{$katakunci}%")
                   ->orWhere('penerbit', 'like', "%{$katakunci}%");
         })
             ->latest()
             ->limit(10)
-            ->get(['id', 'kode_buku', 'judul', 'pengarang', 'penerbit', 'stok']);
+            ->get(['id', 'kode_buku', 'judul', 'pengarang', 'penerbit', 'tahun', 'stok']);
 
         return response()->json($books);
     }
