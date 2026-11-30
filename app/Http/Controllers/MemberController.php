@@ -21,6 +21,43 @@ class MemberController extends Controller
         ]);
     }
 
+    /**
+     * Endpoint JSON untuk live search anggota (dipanggil oleh Axios).
+     */
+    public function search(Request $request)
+    {
+        $katakunci = $request->query('q', '');
+
+        $members = Member::where(function ($query) use ($katakunci) {
+            $query->where('nama', 'like', "%{$katakunci}%")
+                  ->orWhere('nis_nim', 'like', "%{$katakunci}%");
+        })
+            ->latest()
+            ->limit(10)
+            ->get(['id', 'nama', 'nis_nim', 'no_hp', 'foto']);
+
+        return response()->json($members);
+    }
+
+    /**
+     * Endpoint JSON untuk validasi realtime: apakah NIS/NIM masih tersedia?
+     */
+    public function cekNis(Request $request)
+    {
+        $nisNim = $request->query('nis_nim', '');
+        $abaikanId = $request->query('abaikan');
+
+        $sudahDipakai = Member::where('nis_nim', $nisNim)
+            ->when($abaikanId, function ($query, $id) {
+                $query->where('id', '!=', $id);
+            })
+            ->exists();
+
+        return response()->json([
+            'tersedia' => ! $sudahDipakai,
+        ]);
+    }
+
     public function create()
     {
         return inertia('Members/Create');
@@ -30,8 +67,8 @@ class MemberController extends Controller
     {
         $validated = $request->validate([
             'nama'    => 'required|max:255',
-            'nis_nim' => 'required|max:50|unique:members',
-            'no_hp'   => 'nullable|max:20',
+            'nis_nim' => 'required|unique:members',
+            'no_hp'   => 'nullable|max:30',
             'foto'    => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
         ]);
 
@@ -60,18 +97,16 @@ class MemberController extends Controller
     {
         $validated = $request->validate([
             'nama'    => 'required|max:255',
-            'nis_nim' => 'required|max:50|unique:members,nis_nim,' . $member->id,
-            'no_hp'   => 'nullable|max:20',
+            'nis_nim' => 'required|unique:members,nis_nim,' . $member->id,
+            'no_hp'   => 'nullable|max:30',
             'foto'    => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
         ]);
 
         if ($request->hasFile('foto')) {
-            if ($member->foto) {
+            if ($member->foto && Storage::disk('public')->exists($member->foto)) {
                 Storage::disk('public')->delete($member->foto);
             }
             $validated['foto'] = $request->file('foto')->store('members', 'public');
-        } else {
-            unset($validated['foto']);
         }
 
         $member->update($validated);
@@ -81,7 +116,7 @@ class MemberController extends Controller
 
     public function destroy(Member $member)
     {
-        if ($member->foto) {
+        if ($member->foto && Storage::disk('public')->exists($member->foto)) {
             Storage::disk('public')->delete($member->foto);
         }
 

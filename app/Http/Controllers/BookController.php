@@ -20,6 +20,44 @@ class BookController extends Controller
         ]);
     }
 
+    /**
+     * Endpoint JSON untuk live search buku (dipanggil oleh Axios).
+     */
+    public function search(Request $request)
+    {
+        $katakunci = $request->query('q', '');
+
+        $books = Book::where(function ($query) use ($katakunci) {
+            $query->where('judul', 'like', "%{$katakunci}%")
+                  ->orWhere('pengarang', 'like', "%{$katakunci}%")
+                  ->orWhere('penerbit', 'like', "%{$katakunci}%");
+        })
+            ->latest()
+            ->limit(10)
+            ->get(['id', 'kode_buku', 'judul', 'pengarang', 'penerbit', 'stok']);
+
+        return response()->json($books);
+    }
+
+    /**
+     * Endpoint JSON untuk validasi realtime ketersediaan kode buku.
+     */
+    public function cekKode(Request $request)
+    {
+        $kodeBuku = $request->query('kode_buku', '');
+        $abaikanId = $request->query('abaikan');
+
+        $sudahDipakai = Book::where('kode_buku', $kodeBuku)
+            ->when($abaikanId, function ($query, $id) {
+                $query->where('id', '!=', $id);
+            })
+            ->exists();
+
+        return response()->json([
+            'tersedia' => ! $sudahDipakai,
+        ]);
+    }
+
     public function create()
     {
         return inertia('Books/Create');
